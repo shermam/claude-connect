@@ -92,6 +92,7 @@ npm run serve-web   # http://localhost:8420
 | `claude-connect pair [--rotate]` | Show the pairing QR/code again (`--rotate` makes a new secret and revokes all devices). |
 | `claude-connect devices [revoke <id>]` | List or revoke paired devices. |
 | `claude-connect hooks install\|remove` | Add/remove the Claude Code hooks that give instant "finished/waiting" signals. |
+| `claude-connect login\|logout` | Log the bundled CLI in/out for headless use (remote sending). `start` offers this automatically. |
 | `claude-connect setup` | Interactive: offer tmux + CLI installs, add the `claude` alias, install hooks. |
 | `claude-connect service install\|remove` | Optional launchd agent to auto-start the bridge at login. |
 
@@ -110,9 +111,10 @@ actively producing output it's watch-only. Once it's idle, replying from the
 web app offers **Take over** (continue the same session headless — the desktop
 view may go stale) or **Fork** (branch into a new session, original untouched).
 
-> **Headless replies need the terminal CLI to be logged in.** The desktop app's
-> login is separate. If you see "Claude is not logged in for headless use", run
-> `claude /login` once in a terminal on the Mac. Watching is unaffected.
+> **Headless replies need a one-time login.** The desktop app's login is
+> separate from the CLI the bridge uses. `claude-connect start` checks this at
+> boot and offers to log you in on the spot; `claude-connect login` does the
+> same any time. Watching is unaffected either way.
 
 ## Security
 

@@ -142,8 +142,13 @@ question), `idle`, plus a **route**: `desktop` / `terminal` / `web` /
 
 Headless sessions use `@anthropic-ai/claude-agent-sdk` (which bundles its own
 copy of the Claude Code CLI — no global install required). Auth comes from the
-existing Claude Code login; if credentials are missing the error is surfaced
-verbatim to the client with a "run claude /login on the Mac" hint.
+CLI's own login (separate from the desktop app's). `claude-connect start`
+checks `auth status` at boot via the bundled CLI binary
+(`@anthropic-ai/claude-agent-sdk-<platform>-<arch>/claude`) and offers the
+interactive `auth login` flow right there; `claude-connect login`/`logout`
+expose the same flow standalone. If credentials are still missing when a
+headless send is attempted, the client gets an error pointing at
+`claude-connect login`.
 
 `interrupt {sessionId}`: tmux route sends `Escape`; headless route calls the
 SDK's interrupt. Desktop-active sessions: not supported (notification only).
@@ -359,6 +364,7 @@ logs/}` (all mode 600/700).
 | `claude-connect pair [--rotate]` | Print the pairing QR + string (rotate = new secret, revokes all devices). |
 | `claude-connect devices [revoke <id>]` | List / revoke approved devices. |
 | `claude-connect hooks install\|remove` | Manage the `~/.claude/settings.json` hooks (with backup + confirmation). |
+| `claude-connect login\|logout` | Headless auth via the bundled CLI (`auth login`/`auth logout`); `start` runs the same check/offer at boot. |
 | `claude-connect setup` | Interactive: check/offer tmux + claude CLI installs, add the `claude` alias to `~/.zshrc`, offer hooks install, init config. |
 | `claude-connect service install\|remove` | Optional launchd agent (auto-start at login). Pairing approvals still require a foreground `start`. |
 

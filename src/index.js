@@ -26,12 +26,14 @@ function printPairing(cfg) {
   console.log("(claude-connect start must be running).\n");
 }
 
-function confirm(question) {
+function confirm(question, defaultYes = false) {
   return new Promise((resolve) => {
     const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-    rl.question(`${question} [y/N] `, (answer) => {
+    rl.question(`${question} ${defaultYes ? "[Y/n]" : "[y/N]"} `, (answer) => {
       rl.close();
-      resolve(/^y(es)?$/i.test(answer.trim()));
+      const trimmed = answer.trim();
+      if (!trimmed) return resolve(defaultYes);
+      resolve(/^y(es)?$/i.test(trimmed));
     });
   });
 }
@@ -40,6 +42,20 @@ async function main() {
   switch (command) {
     case "start": {
       const cfg = loadConfig();
+      // Headless auth check first, while stdin is still free for prompts:
+      // remote sending (take over / fork / new session) needs the bundled
+      // CLI to be logged in, which is separate from the desktop app.
+      const { authStatus, runLogin } = await import("./auth.js");
+      let auth = await authStatus();
+      if (auth.available && !auth.loggedIn) {
+        console.log("Claude is not logged in for headless use — remote sending (take over,");
+        console.log("fork, new session) is disabled until you log in. Watching always works.");
+        if (await confirm("Log in now?", true)) {
+          await runLogin();
+          auth = await authStatus();
+          console.log(auth.loggedIn ? "Logged in." : "Login didn't complete — continuing without it.");
+        }
+      }
       const { Bridge } = await import("./bridge.js");
       const bridge = new Bridge(cfg);
       bridge.on("log", (msg) => console.log(msg));
@@ -49,6 +65,13 @@ async function main() {
       console.log(`  projects dir : ~/.claude/projects`);
       console.log(`  hook listener: 127.0.0.1:${cfg.hookPort} (hooks ${bridge.hooksActive ? "installed" : "not installed — run: claude-connect hooks install"})`);
       console.log(`  tmux         : ${bridge.tmuxAvailable ? "available" : "not installed (terminal injection disabled)"}`);
+      console.log(`  headless     : ${
+        auth.loggedIn
+          ? `logged in (${auth.authMethod})`
+          : auth.available
+            ? "NOT logged in — remote sending disabled (run: claude-connect login)"
+            : "bundled CLI not found (reinstall dependencies)"
+      }`);
       const paired = loadDevices().devices;
       if (!paired.length) {
         printPairing(cfg);
@@ -116,6 +139,35 @@ async function main() {
       break;
     }
 
+    case "login": {
+      const { authStatus, runLogin } = await import("./auth.js");
+      const before = await authStatus();
+      if (!before.available) {
+        console.log("Could not find the bundled Claude CLI — run `npm install` in the claude-connect repo first.");
+        return;
+      }
+      if (before.loggedIn) {
+        console.log(`Already logged in (${before.authMethod}). Run \`claude-connect logout\` to switch accounts.`);
+        return;
+      }
+      await runLogin();
+      const after = await authStatus();
+      console.log(after.loggedIn ? `Logged in (${after.authMethod}). Remote sending is now enabled.` : "Login did not complete.");
+      break;
+    }
+
+    case "logout": {
+      const { authStatus, runLogout } = await import("./auth.js");
+      const { loggedIn } = await authStatus();
+      if (!loggedIn) {
+        console.log("Not logged in.");
+        return;
+      }
+      await runLogout();
+      console.log("Logged out. Remote sending is disabled until the next login.");
+      break;
+    }
+
     case "setup": {
       const { runSetup } = await import("./setup.js");
       await runSetup();
@@ -138,6 +190,7 @@ usage:
   claude-connect pair [--rotate]       show the pairing QR / code
   claude-connect devices [revoke <id>] list or revoke paired devices
   claude-connect hooks install|remove  instant status via Claude Code hooks
+  claude-connect login|logout          headless auth for remote sending
   claude-connect setup                 interactive setup (alias, tmux, hooks)
   claude-connect service install|remove  launchd auto-start
 `);
