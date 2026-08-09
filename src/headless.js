@@ -9,9 +9,10 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 const PERMISSION_TIMEOUT_MS = 5 * 60 * 1000;
 
 const NOT_LOGGED_IN_HINT =
-  "Claude is not logged in for headless use. On the Mac, run `claude /login` in a " +
-  "terminal (the desktop app's login is separate). Watching sessions still works; " +
-  "sending requires this one-time CLI login.";
+  "Claude is not logged in for headless use (the desktop app's login is separate). " +
+  "On the Mac, run `claude-connect login` — or restart `claude-connect start`, " +
+  "which offers to log in. Watching sessions still works; sending needs this " +
+  "one-time login.";
 
 let nextRequestId = 1;
 
