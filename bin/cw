@@ -1,0 +1,61 @@
+#!/bin/sh
+# claude-connect wrapper (DESIGN.md §4.5): runs interactive `claude` inside
+# tmux with a known session id, and records the sessionId → tmux pane mapping
+# so the bridge can inject input remotely. Degrades to plain claude when tmux
+# is unavailable or for pass-through invocations (resume/print/etc).
+
+MAP_DIR="$HOME/.claude-connect/tmux-map"
+mkdir -p "$MAP_DIR" 2>/dev/null
+
+# Locate the real claude binary (aliases don't exist inside scripts, so
+# `command -v` finds the actual executable, not the alias pointing here).
+CLAUDE_BIN="$(command -v claude 2>/dev/null)"
+if [ -z "$CLAUDE_BIN" ]; then
+  for candidate in "$HOME/.local/bin/claude" "/usr/local/bin/claude" "/opt/homebrew/bin/claude" "$HOME/.claude/local/claude"; do
+    [ -x "$candidate" ] && CLAUDE_BIN="$candidate" && break
+  done
+fi
+if [ -z "$CLAUDE_BIN" ]; then
+  echo "cw: claude CLI not found. Install it or run: claude-connect setup" >&2
+  exit 127
+fi
+
+# Inner mode: we are now inside the tmux session; record the pane and exec.
+if [ "$1" = "--cc-inner" ]; then
+  uuid="$2"
+  shift 2
+  printf '{"sessionId":"%s","paneId":"%s","cwd":"%s","startedAt":%s}\n' \
+    "$uuid" "$TMUX_PANE" "$PWD" "$(date +%s)000" > "$MAP_DIR/$uuid.json"
+  exec "$CLAUDE_BIN" --session-id "$uuid" "$@"
+fi
+
+# Pass-through invocations that conflict with --session-id or aren't
+# interactive sessions worth wrapping.
+for arg in "$@"; do
+  case "$arg" in
+    --resume|-r|--continue|-c|-p|--print|--help|-h|--version|-v|mcp|update|doctor|install)
+      exec "$CLAUDE_BIN" "$@"
+      ;;
+  esac
+done
+
+uuid="$(uuidgen | tr 'A-Z' 'a-z')"
+
+if command -v tmux >/dev/null 2>&1; then
+  if [ -n "$TMUX" ]; then
+    # Already inside tmux: stay in this pane, just record the mapping.
+    printf '{"sessionId":"%s","paneId":"%s","cwd":"%s","startedAt":%s}\n' \
+      "$uuid" "$TMUX_PANE" "$PWD" "$(date +%s)000" > "$MAP_DIR/$uuid.json"
+    exec "$CLAUDE_BIN" --session-id "$uuid" "$@"
+  fi
+  # Build a safely-quoted command line for the tmux session.
+  cmd="'$0' --cc-inner '$uuid'"
+  for arg in "$@"; do
+    escaped=$(printf %s "$arg" | sed "s/'/'\\\\''/g")
+    cmd="$cmd '$escaped'"
+  done
+  exec tmux new-session -s "cc-$(printf %s "$uuid" | cut -c1-8)" "$cmd"
+fi
+
+# No tmux: plain claude, still with a session id so the transcript is known.
+exec "$CLAUDE_BIN" --session-id "$uuid" "$@"
