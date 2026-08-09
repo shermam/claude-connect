@@ -46,7 +46,12 @@ async function main() {
       console.log(`  projects dir : ~/.claude/projects`);
       console.log(`  hook listener: 127.0.0.1:${cfg.hookPort} (hooks ${bridge.hooksActive ? "installed" : "not installed — run: claude-connect hooks install"})`);
       console.log(`  tmux         : ${bridge.tmuxAvailable ? "available" : "not installed (terminal injection disabled)"}`);
-      if (!loadDevices().devices.length) printPairing(cfg);
+      const paired = loadDevices().devices;
+      if (!paired.length) {
+        printPairing(cfg);
+      } else {
+        console.log(`  devices      : ${paired.length} paired — run \`claude-connect pair\` to show the QR for another`);
+      }
       const shutdown = async () => {
         console.log("\nshutting down…");
         await bridge.stop();
