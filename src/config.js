@@ -89,3 +89,11 @@ export function pairingString(cfg) {
   const payload = JSON.stringify({ s: cfg.secret, b: cfg.broker });
   return "ccv1." + b64u(new TextEncoder().encode(payload));
 }
+
+// The QR encodes a link so a native camera app can open the web app directly.
+// The code rides the URL *fragment*, never a query param: fragments stay in
+// the browser, while query strings are sent to (and logged by) the server.
+export function pairingUrl(cfg) {
+  const base = cfg.webAppUrl.endsWith("/") ? cfg.webAppUrl : cfg.webAppUrl + "/";
+  return `${base}#code=${pairingString(cfg)}`;
+}

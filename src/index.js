@@ -7,6 +7,7 @@ import {
   loadConfig,
   rotateSecret,
   pairingString,
+  pairingUrl,
   loadDevices,
   revokeDevice,
 } from "./config.js";
@@ -14,11 +15,13 @@ import {
 const [, , command, ...args] = process.argv;
 
 function printPairing(cfg) {
-  const payload = pairingString(cfg);
-  console.log("\nPair a device: open the web app and scan this QR (or paste the code).\n");
-  qrcode.generate(payload, { small: true });
-  console.log(`\nWeb app:  ${cfg.webAppUrl}`);
-  console.log(`Code:     ${payload}\n`);
+  const url = pairingUrl(cfg);
+  console.log("\nPair a device: scan this QR with your phone's camera app — the link");
+  console.log("opens the web app and pairing starts automatically. (The in-app");
+  console.log("scanner and pasting the code below work too.)\n");
+  qrcode.generate(url, { small: true });
+  console.log(`\nLink:     ${url}`);
+  console.log(`Code:     ${pairingString(cfg)}\n`);
   console.log("Approval happens here in the terminal when the device requests pairing");
   console.log("(claude-connect start must be running).\n");
 }

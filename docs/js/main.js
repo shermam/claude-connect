@@ -2,6 +2,7 @@
 
 import { getDevice, setDevice, clearDevice } from "./store.js";
 import { Client } from "./protocol.js";
+import { parsePairingCode } from "./signaling.js";
 import { showNotify } from "./notify.js";
 import { initPair } from "./views/pair.js";
 import { initSessions } from "./views/sessions.js";
@@ -131,7 +132,28 @@ $("btn-settings").addEventListener("click", () => {
   else ctx.showView("settings");
 });
 
-if (ctx.device) {
+// Pairing links: the QR encodes …/#code=ccv1.… so a native camera app can
+// open the web app directly. The code rides the fragment (never sent to the
+// server); tolerate ?code=… too, then scrub it from the URL and history.
+function takeUrlPairingCode() {
+  const raw = `${location.hash} ${location.search}`;
+  if (!raw.includes("code=")) return null;
+  const code = parsePairingCode(raw);
+  history.replaceState(null, "", location.pathname);
+  return code ? raw.match(/ccv1\.[A-Za-z0-9_-]+/)[0] : null;
+}
+
+const urlCode = takeUrlPairingCode();
+
+if (urlCode && (!ctx.device || confirm("This link contains a pairing code. Re-pair this device?"))) {
+  if (ctx.device) {
+    ctx.client?.stop();
+    clearDevice();
+    ctx.device = null;
+  }
+  ctx.showView("pair");
+  ctx.views.pair.startWithCode(urlCode);
+} else if (ctx.device) {
   ctx.startClient();
   ctx.showView("sessions");
 } else {

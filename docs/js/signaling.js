@@ -28,12 +28,14 @@ function mqttConnect(brokerUrl) {
   });
 }
 
-// Parse "ccv1.<b64u json>" pairing payload.
+// Parse a pairing payload out of any carrier: the bare "ccv1.<b64u json>"
+// code, or a pairing link like https://…/#code=ccv1.… (QRs encode the link so
+// a native camera app can open the web app directly).
 export function parsePairingCode(text) {
-  const trimmed = text.trim();
-  if (!trimmed.startsWith("ccv1.")) return null;
+  const match = String(text).match(/ccv1\.[A-Za-z0-9_-]+/);
+  if (!match) return null;
   try {
-    const json = new TextDecoder().decode(unb64u(trimmed.slice(5)));
+    const json = new TextDecoder().decode(unb64u(match[0].slice(5)));
     const { s, b } = JSON.parse(json);
     if (typeof s !== "string" || typeof b !== "string") return null;
     return { secret: s, broker: b };
