@@ -229,12 +229,18 @@ topics only.
 
 ### 5.3 Pairing flow (QR, at the desk — confirmed decisions)
 
-1. Bridge prints QR (terminal-rendered) + the same payload as a copyable
-   string: `ccv1.` + base64url of `{ s: S, b: brokerUrl }`.
-2. Phone opens the web app → Pair → **in-app scan** using `getUserMedia` +
-   `BarcodeDetector` (confirmed: Chrome-only APIs are fine; if either API is
-   missing, the UI states exactly which API is unavailable). A paste field
-   accepts the string form as an alternative.
+1. Bridge prints a QR (terminal-rendered) encoding a **pairing link**:
+   `<webAppUrl>#code=ccv1.<base64url of { s: S, b: brokerUrl }>`. The code
+   rides the URL *fragment*, never a query param — fragments stay in the
+   browser, while query strings would be sent to (and logged by) the Pages
+   server. The bare `ccv1.…` code is also printed for copy/paste.
+2. Phone scans the QR with the **native camera app** → the link opens the web
+   app, which reads the code from the fragment, scrubs it from the URL and
+   history (`history.replaceState`), and starts pairing automatically (with a
+   re-pair confirmation if the device is already paired). Alternatively the
+   **in-app scanner** (`getUserMedia` + `BarcodeDetector`; confirmed:
+   Chrome-only APIs are fine, and a missing API produces an explicit message
+   naming it) or the paste field accept the link or the bare code.
 3. Phone derives `pairKey = HKDF(S, "pair")`, topic `HMAC(S, "topic:pair")`,
    publishes `pair_request { deviceId, name }`.
 4. Bridge prompts in the terminal: `Approve device "Pixel 8 · Chrome"? [y/N]`

@@ -81,5 +81,13 @@ export function initPair(ctx) {
     if (text.trim()) completePairing(text);
   });
 
-  return {};
+  // Entry point for pairing links (…/#code=ccv1.…): pre-fill the paste field
+  // so a failed attempt (bridge not running) is retryable, then auto-pair.
+  function startWithCode(rawText) {
+    $("pair-code").value = rawText;
+    $("paste-details").open = true;
+    completePairing(rawText);
+  }
+
+  return { startWithCode };
 }

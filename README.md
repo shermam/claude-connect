@@ -55,9 +55,13 @@ node bin/claude-connect start     # keep this running; prints the pairing QR
 
 Then on your phone:
 
-1. Open the web app (see **Hosting** below, or the URL setup prints).
-2. Tap **Scan QR** and scan the code in your terminal (or paste it).
-3. Approve the device back in the terminal when prompted.
+1. Scan the QR in your terminal with the **camera app** — it's a link that
+   opens the web app and starts pairing automatically. (Alternatively: open
+   the web app yourself and use the in-app scanner, or paste the code.)
+2. Approve the device back in the terminal when prompted.
+
+The pairing code travels in the link's `#fragment`, which never leaves your
+browser — it is not sent to GitHub's servers.
 
 That's it — you'll see your sessions and can open any one to watch it live.
 
