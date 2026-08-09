@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#16161e" />
+    <title>Claude Connect</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="css/app.css" />
+    <script src="vendor/mqtt.min.js"></script>
+  </head>
+  <body>
+    <header id="topbar">
+      <button id="btn-back" class="icon-btn hidden" aria-label="Back">←</button>
+      <div id="top-title">
+        <h1 id="title-main">Claude Connect</h1>
+        <div id="title-sub" class="sub"></div>
+      </div>
+      <div id="conn-dot" class="conn-dot" title="disconnected"></div>
+      <button id="btn-settings" class="icon-btn" aria-label="Settings">⚙</button>
+    </header>
+
+    <main id="views">
+      <!-- Pairing -->
+      <section id="view-pair" class="view">
+        <div class="pair-card">
+          <h2>Pair with your Mac</h2>
+          <p>
+            Run <code>claude-connect start</code> on your Mac, then scan the QR
+            it prints — or paste the pairing code.
+          </p>
+          <div id="pair-missing" class="alert hidden"></div>
+          <video id="pair-video" class="hidden" playsinline muted></video>
+          <div class="row">
+            <button id="btn-scan" class="primary">Scan QR</button>
+            <button id="btn-scan-stop" class="hidden">Stop</button>
+          </div>
+          <details id="paste-details">
+            <summary>Paste code instead</summary>
+            <div class="row">
+              <input id="pair-code" placeholder="ccv1.…" autocomplete="off" spellcheck="false" />
+              <button id="btn-pair-paste">Pair</button>
+            </div>
+          </details>
+          <div id="pair-status" class="sub"></div>
+        </div>
+      </section>
+
+      <!-- Session list -->
+      <section id="view-sessions" class="view hidden">
+        <div class="list-head">
+          <h2>Sessions</h2>
+          <div class="row">
+            <button id="btn-refresh" class="icon-btn" aria-label="Refresh">↻</button>
+            <button id="btn-new-session" class="primary">New session</button>
+          </div>
+        </div>
+        <div id="session-list"></div>
+      </section>
+
+      <!-- Chat -->
+      <section id="view-chat" class="view hidden">
+        <div id="chat-events" tabindex="0">
+          <button id="btn-earlier" class="hidden">Load earlier</button>
+          <div id="events"></div>
+        </div>
+        <div id="permission-banner" class="hidden"></div>
+        <div id="composer">
+          <button id="btn-stop" class="icon-btn hidden" title="Interrupt Claude">■</button>
+          <textarea id="input" rows="1" placeholder="Message Claude…"></textarea>
+          <button id="btn-send" class="primary" aria-label="Send">➤</button>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section id="view-settings" class="view hidden">
+        <h2>Settings</h2>
+        <div class="settings-group">
+          <label class="row space">
+            <span>Notifications when hidden</span>
+            <input type="checkbox" id="set-notifications" />
+          </label>
+          <div class="sub" id="notif-status"></div>
+        </div>
+        <div class="settings-group">
+          <div class="sub">Paired as</div>
+          <div id="set-device-info"></div>
+          <button id="btn-unpair" class="danger">Unpair this device</button>
+        </div>
+        <div class="settings-group">
+          <div class="sub">Connection log</div>
+          <pre id="debug-log"></pre>
+        </div>
+      </section>
+    </main>
+
+    <!-- Take over / fork dialog -->
+    <dialog id="dlg-choice">
+      <h3>This session lives elsewhere</h3>
+      <p>
+        It was last driven by another app (e.g. the Claude desktop app) and is
+        idle. How do you want to reply?
+      </p>
+      <div class="col">
+        <button id="btn-takeover" class="primary">
+          Take over<span class="sub">Continue the same session here. The other app may show a stale view.</span>
+        </button>
+        <button id="btn-fork">
+          Fork<span class="sub">Continue as a new branch session; the original stays untouched.</span>
+        </button>
+        <button id="btn-choice-cancel">Cancel</button>
+      </div>
+    </dialog>
+
+    <!-- New session dialog -->
+    <dialog id="dlg-new">
+      <h3>New session</h3>
+      <label class="col">
+        <span class="sub">Project directory</span>
+        <select id="new-cwd"></select>
+      </label>
+      <label class="col">
+        <span class="sub">First message</span>
+        <textarea id="new-text" rows="3"></textarea>
+      </label>
+      <div class="row">
+        <button id="btn-new-cancel">Cancel</button>
+        <button id="btn-new-go" class="primary">Start</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
