@@ -189,6 +189,7 @@ export class SessionIndex extends EventEmitter {
         this.emit("session_status", this.publicMeta(sessionId));
       });
       tail.on("events", (events) => this.emit("session_events", sessionId, events));
+      tail.on("writer", (writer) => this.emit("session_writer", sessionId, writer));
       tail.start();
       this.tails.set(sessionId, tail);
     }
