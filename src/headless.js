@@ -75,10 +75,10 @@ export class HeadlessSession extends EventEmitter {
   async pump() {
     for await (const msg of this.query) {
       if (msg.type === "system" && msg.subtype === "init" && msg.session_id) {
-        if (this.actualSessionId !== msg.session_id) {
-          this.actualSessionId = msg.session_id;
-          this.emit("session_id", msg.session_id);
-        }
+        // Always emit, even when the id was preset by a take-over: the
+        // send_message ack in bridge.startHeadless waits on this event.
+        this.actualSessionId = msg.session_id;
+        this.emit("session_id", msg.session_id);
       } else if (msg.type === "assistant" && Array.isArray(msg.message?.content)) {
         // The bundled CLI reports subtype "success" even when its only output
         // is the not-logged-in notice. Detect that so we can surface a real
