@@ -164,6 +164,50 @@ input, textarea, select {
   word-break: break-word;
 }
 .ev-assistant { white-space: pre-wrap; word-break: break-word; padding: 2px 2px; }
+
+/* Markdown-rendered assistant messages: block layout comes from the rendered
+   elements, so pre-wrap must not apply (it would double every newline). */
+.ev-assistant.md { white-space: normal; }
+.md .md-plain { white-space: pre-wrap; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p, .md ul, .md ol, .md blockquote, .md pre, .md table { margin: 0 0 10px; }
+.md h1, .md h2, .md h3, .md h4 {
+  margin: 14px 0 6px;
+  line-height: 1.25;
+}
+.md h1 { font-size: 1.25em; }
+.md h2 { font-size: 1.15em; }
+.md h3 { font-size: 1.05em; }
+.md h4 { font-size: 1em; }
+.md ul, .md ol { padding-left: 22px; }
+.md li { margin-bottom: 3px; }
+.md code {
+  background: var(--bg-3);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.md pre {
+  background: var(--bg-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+.md pre code { background: none; padding: 0; }
+.md blockquote {
+  border-left: 3px solid var(--border);
+  margin-left: 0;
+  padding: 2px 0 2px 12px;
+  color: var(--fg-dim);
+}
+.md a { color: var(--accent); }
+.md hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+.md img { max-width: 100%; border-radius: var(--radius); }
+.md table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; }
+.md th, .md td { border: 1px solid var(--border); padding: 5px 9px; text-align: left; }
+.md th { background: var(--bg-3); }
 .ev-thinking { color: var(--fg-dim); font-style: italic; font-size: 12.5px; }
 .ev-tool {
   background: var(--bg-2);
