@@ -217,23 +217,33 @@ export function initChat(ctx) {
   async function send(mode) {
     const text = input.value.trim();
     if (!text || !sessionId) return;
+    // Clear optimistically — acks can take seconds (take-over spin-up) and a
+    // lingering composer reads as "send didn't work". Restore on failure,
+    // unless the user already typed something new.
+    input.value = "";
+    input.style.height = "auto";
+    const restore = () => {
+      if (!input.value) input.value = text;
+    };
     $("btn-send").disabled = true;
     try {
       const res = await ctx.client.request({ t: "send_message", sessionId, text, mode }, 120_000);
       if (res.ok) {
-        input.value = "";
-        input.style.height = "auto";
         if (res.newSessionId && res.newSessionId !== sessionId) {
           await open(res.newSessionId); // fork: follow the branch
         }
       } else if (res.code === "needs_choice") {
+        restore(); // the dialog's take-over/fork buttons re-send from the composer
         $("dlg-choice").showModal();
       } else if (res.code === "active_watch_only") {
+        restore();
         alert("Claude is actively working in another app. Wait for it to go idle, then send again.");
       } else {
+        restore();
         alert(`Send failed: ${res.message || res.code}`);
       }
     } catch (err) {
+      restore();
       alert(`Send failed: ${err.message}`);
     } finally {
       $("btn-send").disabled = false;

@@ -8,6 +8,10 @@ import { query } from "@anthropic-ai/claude-agent-sdk";
 
 const PERMISSION_TIMEOUT_MS = 5 * 60 * 1000;
 
+// The entrypoint the SDK-spawned CLI stamps on its transcript lines. Lines
+// from any other entrypoint mean another app is writing to the session.
+export const HEADLESS_ENTRYPOINT = "sdk-ts";
+
 const NOT_LOGGED_IN_HINT =
   "Claude is not logged in for headless use (the desktop app's login is separate). " +
   "On the Mac, run `claude-connect login` — or restart `claude-connect start`, " +
@@ -21,6 +25,8 @@ export class HeadlessSession extends EventEmitter {
   constructor(opts) {
     super();
     this.opts = opts;
+    this.startedAt = Date.now();
+    this.suppressNotify = false; // set when auto-stopped by a take-back
     this.actualSessionId = opts.fork ? null : opts.resume || null;
     this.inputQueue = [];
     this.wakeInput = null;
@@ -69,10 +75,10 @@ export class HeadlessSession extends EventEmitter {
   async pump() {
     for await (const msg of this.query) {
       if (msg.type === "system" && msg.subtype === "init" && msg.session_id) {
-        if (this.actualSessionId !== msg.session_id) {
-          this.actualSessionId = msg.session_id;
-          this.emit("session_id", msg.session_id);
-        }
+        // Always emit, even when the id was preset by a take-over: the
+        // send_message ack in bridge.startHeadless waits on this event.
+        this.actualSessionId = msg.session_id;
+        this.emit("session_id", msg.session_id);
       } else if (msg.type === "assistant" && Array.isArray(msg.message?.content)) {
         // The bundled CLI reports subtype "success" even when its only output
         // is the not-logged-in notice. Detect that so we can surface a real

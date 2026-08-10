@@ -157,6 +157,11 @@ export class TranscriptTail extends EventEmitter {
       } catch {
         continue;
       }
+      // Surface who wrote the line (desktop app, terminal CLI, SDK) so the
+      // bridge can detect a foreign writer taking a headless session back.
+      if (obj.entrypoint && obj.timestamp) {
+        this.emit("writer", { entrypoint: obj.entrypoint, ts: Date.parse(obj.timestamp) });
+      }
       for (const ev of lineToEvents(obj)) {
         if (ev.kind === "title") {
           this.title = ev.title;

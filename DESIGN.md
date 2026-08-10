@@ -140,6 +140,15 @@ question), `idle`, plus a **route**: `desktop` / `terminal` / `web` /
 | Desktop or terminal session, **idle / not running** | Client must choose (confirmed decision): **Take Over** — resume the same session id headlessly via the Agent SDK (desktop app may show a stale view afterwards) — or **Fork** — resume with `forkSession` into a new branch session id, original untouched. The client auto-switches its watch to the new id on fork. |
 | `new_session {cwd, text}` | Start a fresh bridge-owned headless session in a chosen project directory. Fully interactive from the web. |
 
+**Take-back rule:** while a bridge-owned headless instance runs a session, the
+bridge watches the tailed transcript for lines stamped with any entrypoint
+other than the SDK's own (`sdk-ts`). The first foreign line newer than the
+headless start means another app (desktop, terminal) took the session back:
+the bridge interrupts and stops its stale instance automatically, flips the
+route to the new writer, logs it in the terminal, and notifies web clients —
+preventing an outdated in-memory conversation from interleaving writes. The
+next web send simply performs a fresh take-over from the current transcript.
+
 Headless sessions use `@anthropic-ai/claude-agent-sdk` (which bundles its own
 copy of the Claude Code CLI — no global install required). Auth comes from the
 CLI's own login (separate from the desktop app's). `claude-connect start`

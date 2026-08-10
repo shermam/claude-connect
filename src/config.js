@@ -9,7 +9,8 @@ export const CONFIG_DIR = path.join(os.homedir(), ".claude-connect");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 const DEVICES_FILE = path.join(CONFIG_DIR, "devices.json");
 export const TMUX_MAP_DIR = path.join(CONFIG_DIR, "tmux-map");
-export const PROJECTS_DIR = path.join(os.homedir(), ".claude", "projects");
+export const PROJECTS_DIR =
+  process.env.CLAUDE_CONNECT_PROJECTS_DIR || path.join(os.homedir(), ".claude", "projects");
 
 const DEFAULTS = {
   v: 1,

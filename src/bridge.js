@@ -7,7 +7,7 @@ import { EventEmitter } from "node:events";
 import { Signaling } from "./signaling.js";
 import { PeerLink } from "./rtc.js";
 import { SessionIndex } from "./sessions.js";
-import { HeadlessSession, HeadlessRegistry } from "./headless.js";
+import { HeadlessSession, HeadlessRegistry, HEADLESS_ENTRYPOINT } from "./headless.js";
 import * as tmux from "./tmux.js";
 import { createHookServer, hooksInstalled } from "./hooks.js";
 
@@ -45,6 +45,7 @@ export class Bridge extends EventEmitter {
       if (meta) this.broadcastToWatchers(meta.id, { t: "session_status", session: this.withRoute(meta) });
     });
     this.sessions.on("sessions_changed", () => this.broadcast({ t: "sessions_changed" }));
+    this.sessions.on("session_writer", (sessionId, writer) => this.onSessionWriter(sessionId, writer));
 
     this.headless.on("permission_request", (_session, req) => {
       this.broadcastToWatchers(req.sessionId, { t: "permission_request", ...req }, true);
@@ -57,6 +58,7 @@ export class Bridge extends EventEmitter {
     this.headless.on("result", (session, result) => {
       const sessionId = session.actualSessionId;
       if (sessionId) this.sessions.setWaiting(sessionId, false);
+      if (session.suppressNotify) return;
       this.notify(
         result.ok ? "done" : "error",
         sessionId,
@@ -65,6 +67,7 @@ export class Bridge extends EventEmitter {
       );
     });
     this.headless.on("error", (session, err) => {
+      if (session.suppressNotify) return;
       this.notify("error", session.actualSessionId, "Headless session failed", String(err?.message || err));
     });
 
@@ -148,6 +151,34 @@ export class Bridge extends EventEmitter {
       body: body || "",
       project: meta?.projectLabel || null,
     });
+  }
+
+  // A transcript line from a different writer, newer than our headless
+  // instance, means the user took the session back (desktop app, terminal).
+  // Stop the stale instance before its outdated in-memory conversation can
+  // interleave writes (DESIGN.md §4.3 take-back rule).
+  onSessionWriter(sessionId, writer) {
+    if (!writer.entrypoint || writer.entrypoint === HEADLESS_ENTRYPOINT) return;
+    if (!Number.isFinite(writer.ts)) return;
+    const session = this.headless.get(sessionId);
+    if (!session || !session.running) return;
+    if (writer.ts <= session.startedAt) return; // historical line (backfill)
+    this.log(
+      `[headless] ${sessionId.slice(0, 8)} taken back by ${writer.entrypoint} — stopping stale headless instance`,
+    );
+    session.suppressNotify = true;
+    // Best-effort interrupt so a mid-run turn aborts instead of running to
+    // completion after stdin closes; stop() regardless after a short grace.
+    const stop = () => session.stop();
+    Promise.race([session.interrupt(), new Promise((r) => setTimeout(r, 3000))]).then(stop, stop);
+    const route = writer.entrypoint === "claude-desktop" ? "desktop" : "terminal";
+    this.sessions.setRoute(sessionId, route);
+    this.notify(
+      "takeback",
+      sessionId,
+      "Session taken back on the Mac",
+      "The web-owned run was stopped; watching continues.",
+    );
   }
 
   // ---- routing ------------------------------------------------------------
