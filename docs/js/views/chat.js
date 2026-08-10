@@ -1,5 +1,7 @@
 // Chat view: live event stream, composer with routing dialogs, permissions.
 
+import { mdToFragment } from "../markdown.js";
+
 const $ = (id) => document.getElementById(id);
 
 export function initChat(ctx) {
@@ -40,8 +42,8 @@ export function initChat(ctx) {
     }
     if (ev.kind === "assistant_text") {
       const el = document.createElement("div");
-      el.className = "ev ev-assistant" + (ev.truncated ? " truncated" : "");
-      el.textContent = ev.text;
+      el.className = "ev ev-assistant md" + (ev.truncated ? " truncated" : "");
+      el.appendChild(mdToFragment(ev.text));
       return el;
     }
     if (ev.kind === "thinking") {
